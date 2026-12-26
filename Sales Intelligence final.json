@@ -1,0 +1,303 @@
+{
+  "name": "Sales Intelligence final",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "sales-dashboard",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "09c96ab2-9e75-43d9-a3ce-9a1f7fc23744",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        208
+      ],
+      "webhookId": "6e78d7f4-400b-48d4-8a4d-5f1832793b8f",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "IbxxuyOtOa3u86iO",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $json.body?.days ?? 14;\nconst days = Number(raw);\nreturn [{ json: { valid: Number.isInteger(days) && days >= 1 && days <= 30, days } }];"
+      },
+      "id": "611c207b-b90b-4275-9e7a-77014bed61c2",
+      "name": "Validate Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "v1",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "48f2a277-6fb3-4979-8ad0-39d526d3ff34",
+      "name": "Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://corp-means-wma-referring.trycloudflare.com/dashboard",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "days",
+              "value": "={{ $json.days }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "ba2235b0-11d6-41cc-9594-5cd9219c398a",
+      "name": "Get Sales Forecast",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        656,
+        96
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ioiPPOrjuXmx5gQA",
+          "name": "Header Auth account 2"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "1f424890-6763-4d1e-a69c-a025665eca42",
+      "name": "Respond OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        896,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ error: \"Forecast service unavailable\" }) }}",
+        "options": {
+          "responseCode": 502
+        }
+      },
+      "id": "65809711-939b-4974-aefa-09dd59d6425a",
+      "name": "Respond Upstream Error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        896,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ error: \"days must be a whole number from 1 to 30\" }) }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "af983af1-6d28-4b70-90fa-60ee52167262",
+      "name": "Respond Bad Input",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        656,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "bearerAuth",
+        "path": "sales-intelligence-mcp"
+      },
+      "id": "20c45fd7-aa63-49e0-82e0-660395219f03",
+      "name": "MCP Server Trigger",
+      "type": "@n8n/n8n-nodes-langchain.mcpTrigger",
+      "typeVersion": 2,
+      "position": [
+        0,
+        608
+      ],
+      "webhookId": "0c1c1adc-3ead-4ab5-a489-33024fca4ab0",
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "EWcLyDOa1IHnYfM3",
+          "name": "Bearer Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Daily revenue forecast for 1 to 30 days after the last date in the sales data (data_end). Returns date, revenue, low, high and total_revenue. Always tell the user data_end.",
+        "method": "POST",
+        "url": "https://corp-means-wma-referring.trycloudflare.com/forecast",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ days: $fromAI('days', 'Forecast days, 1 to 30', 'number', 7) }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "5f9a9904-63ec-4dfa-b8f5-6d6ca8b67291",
+      "name": "get_sales_forecast",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        256,
+        800
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ioiPPOrjuXmx5gQA",
+          "name": "Header Auth account 2"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Validate Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Input": {
+      "main": [
+        [
+          {
+            "node": "Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid?": {
+      "main": [
+        [
+          {
+            "node": "Get Sales Forecast",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Bad Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Sales Forecast": {
+      "main": [
+        [
+          {
+            "node": "Respond OK",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Upstream Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get_sales_forecast": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "6a362c3a-2064-48ad-b623-1184d40dfbf2",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "0f7b9dfa81ba2b79b1a927cb89e729d8b17fa263f61295dae1206f9f2de247a4"
+  },
+  "nodeGroups": [],
+  "id": "G9Uupiz7nwJy0rit",
+  "tags": []
+}
