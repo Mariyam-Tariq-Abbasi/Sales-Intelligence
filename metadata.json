@@ -1,0 +1,6 @@
+{
+  "name": "Sales Intelligence",
+  "description": "Executive sales analytics, revenue forecasting, model evaluation, and MCP-powered AI analyst dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
