@@ -70,7 +70,7 @@ const ChatRequestSchema = z.object({
     .array(
       z.object({
         role: z.enum(['user', 'assistant']),
-        content: z.string().max(4000),
+        content: z.string().transform((s) => s.slice(0, 4000)),
       }),
     )
     .max(12)
@@ -792,7 +792,11 @@ async function startServer() {
   });
 }
 
-startServer().catch((err) => {
-  console.error('Failed to start server:', err instanceof Error ? err.message : 'Unknown error');
-  process.exit(1);
-});
+export default app;
+
+if (!process.env.VERCEL) {
+  startServer().catch((err) => {
+    console.error('Failed to start server:', err instanceof Error ? err.message : 'Unknown error');
+    process.exit(1);
+  });
+}
