@@ -228,22 +228,44 @@ async function fetchDashboardData(days: 7 | 14 | 30): Promise<DashboardPayload> 
     );
   }
 
-  let response: Response;
-  try {
-    response = await fetch(webhookUrl.toString(), {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-        'x-api-key': appKey,
-      },
-      body: JSON.stringify({ days }),
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    });
-  } catch (err) {
-    if (err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError')) {
-      throw new AppHttpError(504, 'UPSTREAM_TIMEOUT', 'Dashboard data request timed out. Please retry.');
+  const maxAttempts = 2;
+  let response: Response | undefined;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      response = await fetch(webhookUrl.toString(), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          'x-api-key': appKey,
+        },
+        body: JSON.stringify({ days }),
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
+    } catch (err) {
+      if (err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError')) {
+        throw new AppHttpError(504, 'UPSTREAM_TIMEOUT', 'Dashboard data request timed out. Please retry.');
+      }
+      if (attempt < maxAttempts) {
+        await new Promise((resolve) => setTimeout(resolve, 1200));
+        continue;
+      }
+      throw new AppHttpError(502, 'UPSTREAM_UNREACHABLE', 'Unable to reach the dashboard data service. Please retry.');
     }
+
+    if (
+      (response.status === 502 || response.status === 503 || response.status === 504) &&
+      attempt < maxAttempts
+    ) {
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+      continue;
+    }
+
+    break;
+  }
+
+  if (!response) {
     throw new AppHttpError(502, 'UPSTREAM_UNREACHABLE', 'Unable to reach the dashboard data service. Please retry.');
   }
 
@@ -569,11 +591,19 @@ app.post('/api/chat', chatLimiter, async (req, res) => {
     const systemInstruction = [
       'You are the Sales Intelligence AI Analyst for an executive revenue dashboard.',
       'Strictly use only the numbers returned by MCP tools or present in the Dashboard JSON Context below.',
-      'Never invent, extrapolate, or mock numbers. If a metric is unavailable, state that clearly.',
+      'Never invent, extrapolate, estimate, or mock numbers. If any metric or forecast is unavailable, state that clearly.',
       'Format currency values in PKR (e.g., PKR 1,234,567).',
-      'Model metric wape is a decimal fraction (e.g., 0.085 means 8.5%); always display WAPE as a percentage.',
+      'Model metric wape is a decimal fraction (e.g., 0.1802 means 18.0%); always display WAPE as a percentage and MAE in PKR.',
       'Whenever the user asks about forecasts, upcoming revenue, projections, or specific forecast horizons (7, 14, or 30 days), call the appropriate MCP tool (such as get_sales_forecast) so the forecast comes live from MCP.',
-      'Keep answers crisp, executive-ready, and easy to scan using short paragraphs, bullet points, or compact Markdown tables.',
+      'Do not emit raw HTML tags or stray Markdown markers. Use clean GitHub Flavored Markdown (headings, bullet lists, bold labels, and properly aligned tables).',
+      'When presenting a forecast or full analysis, organize the response with these sections (omitting only sections whose data is genuinely unavailable):',
+      '1. **Executive Summary** — concise 2–3 sentence takeaway.',
+      '2. **Forecast KPIs** — total projected revenue, daily average, low–high cumulative range, and horizon (in PKR).',
+      '3. **Daily Breakdown** — clean Markdown table with columns: Date | Forecast (PKR) | Low (PKR) | High (PKR). Preserve all original numbers accurately.',
+      '4. **Key Insights** — notable drivers, trends, peaks, or regional/category/channel context from available data.',
+      '5. **Model Accuracy** — Ridge vs. baseline MAE (PKR) and WAPE (%) for the relevant horizon(s).',
+      '6. **Limitations & Data Freshness** — note data_end, data_age_days, uncertainty bands, or any unavailable external forecast service.',
+      'If an MCP tool returns an error or indicates the forecast service is unavailable, clearly tell the user that the live forecast service is currently unreachable and avoid guessing or fabricating forecast figures.',
       '',
       'Dashboard JSON Context:',
       contextJson,
@@ -660,7 +690,12 @@ app.post('/api/chat', chatLimiter, async (req, res) => {
             type: 'function_result',
             call_id: call.id,
             name: call.name,
-            result: extractToolTextResult(toolResult),
+            result: isError
+              ? JSON.stringify({
+                  error:
+                    'The live forecast service could not be reached by the MCP server. Do not fabricate numbers; clearly inform the user that live forecast data is temporarily unavailable.',
+                })
+              : extractToolTextResult(toolResult),
           });
         } catch {
           toolsUsed.push({
@@ -672,7 +707,10 @@ app.post('/api/chat', chatLimiter, async (req, res) => {
             type: 'function_result',
             call_id: call.id,
             name: call.name,
-            result: JSON.stringify({ error: 'Tool execution failed on the MCP server.' }),
+            result: JSON.stringify({
+              error:
+                'Tool execution failed because the downstream MCP service is unreachable. Do not fabricate numbers; inform the user clearly.',
+            }),
           });
         }
       }

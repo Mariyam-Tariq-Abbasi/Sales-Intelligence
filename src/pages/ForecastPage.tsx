@@ -375,6 +375,7 @@ export function ForecastPage({
                         position: 'insideTopRight',
                         fill: colors.axisText,
                         fontSize: 10,
+                        offset: 6,
                       }}
                     />
                   )}

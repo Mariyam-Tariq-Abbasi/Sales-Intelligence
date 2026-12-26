@@ -177,7 +177,7 @@ export function OverviewPage({ data, loading, error, isDark, onRetry }: Overview
           </div>
           <div className="mt-2.5 flex items-baseline gap-1.5 flex-wrap">
             <span className="text-xs font-medium text-slate-400 dark:text-slate-500">{revParts.prefix}</span>
-            <span className="font-mono text-[26px] leading-none font-semibold tracking-tight tabular-nums text-slate-900 dark:text-slate-50">
+            <span className="font-mono text-[22px] sm:text-[26px] leading-none font-semibold tracking-tight tabular-nums text-slate-900 dark:text-slate-50">
               {revParts.amount}
             </span>
           </div>
@@ -215,7 +215,7 @@ export function OverviewPage({ data, loading, error, isDark, onRetry }: Overview
           </div>
           <div className="mt-2.5 flex items-baseline gap-1.5 flex-wrap">
             <span className="text-xs font-medium text-slate-400 dark:text-slate-500">{profParts.prefix}</span>
-            <span className="font-mono text-[26px] leading-none font-semibold tracking-tight tabular-nums text-slate-900 dark:text-slate-50">
+            <span className="font-mono text-[22px] sm:text-[26px] leading-none font-semibold tracking-tight tabular-nums text-slate-900 dark:text-slate-50">
               {profParts.amount}
             </span>
           </div>
@@ -237,7 +237,7 @@ export function OverviewPage({ data, loading, error, isDark, onRetry }: Overview
             <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Orders</span>
             <span className="text-[11px] text-slate-400 dark:text-slate-500">Volume</span>
           </div>
-          <div className="mt-2.5 font-mono text-[26px] leading-none font-semibold tracking-tight tabular-nums text-slate-900 dark:text-slate-50">
+          <div className="mt-2.5 font-mono text-[22px] sm:text-[26px] leading-none font-semibold tracking-tight tabular-nums text-slate-900 dark:text-slate-50">
             {formatNumber(kpis.orders)}
           </div>
           <div className="mt-3 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
@@ -255,7 +255,7 @@ export function OverviewPage({ data, loading, error, isDark, onRetry }: Overview
           </div>
           <div className="mt-2.5 flex items-baseline gap-1.5 flex-wrap">
             <span className="text-xs font-medium text-slate-400 dark:text-slate-500">{aovParts.prefix}</span>
-            <span className="font-mono text-[26px] leading-none font-semibold tracking-tight tabular-nums text-slate-900 dark:text-slate-50">
+            <span className="font-mono text-[22px] sm:text-[26px] leading-none font-semibold tracking-tight tabular-nums text-slate-900 dark:text-slate-50">
               {aovParts.amount}
             </span>
           </div>

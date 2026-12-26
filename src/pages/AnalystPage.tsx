@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import type { ChatMessage, ForecastDays } from '../types/dashboard';
 
 interface AnalystPageProps {
@@ -20,19 +21,19 @@ interface AnalystPageProps {
 const SUGGESTED_PROMPTS: Array<{ title: string; prompt: string }> = [
   {
     title: '14-Day Forecast',
-    prompt: 'Give me a 14-day sales forecast summary with total expected revenue.',
+    prompt: 'Give me a 14-day sales forecast report with executive summary, KPIs, daily breakdown table, model accuracy, and limitations.',
   },
   {
     title: 'Model Accuracy',
-    prompt: 'Compare our 7-day and 30-day forecast accuracy (Ridge vs. baseline).',
+    prompt: 'Compare our 7-day and 30-day forecast accuracy (Ridge vs. baseline) using MAE in PKR and WAPE as a percentage.',
   },
   {
     title: 'Top Revenue Drivers',
-    prompt: 'Which region, category, and channel drive the most revenue?',
+    prompt: 'Summarize which region, category, product, and channel drive the most revenue, with a compact table.',
   },
   {
     title: '30-Day Risk Range',
-    prompt: 'Forecast the next 30 days and highlight the expected low–high range.',
+    prompt: 'Forecast the next 30 days and highlight the total revenue, low–high range, and key insights.',
   },
 ];
 
@@ -198,7 +199,7 @@ export function AnalystPage({ days, dataEnd }: AnalystPageProps) {
       </div>
 
       <div className="flex flex-1 min-h-0 flex-col overflow-hidden rounded-lg border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900">
-        <div className="flex-1 overflow-y-auto px-4 py-6 sm:px-8">
+        <div className="flex-1 overflow-y-auto px-4 py-6 sm:px-7">
           {messages.length === 0 ? (
             <div className="mx-auto flex h-full max-w-2xl flex-col items-center justify-center py-6 text-center">
               <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-lg bg-teal-50 text-teal-700 dark:bg-teal-500/12 dark:text-teal-400 border border-teal-100 dark:border-teal-800/60">
@@ -242,6 +243,9 @@ export function AnalystPage({ days, dataEnd }: AnalystPageProps) {
             <div className="mx-auto max-w-3xl space-y-6">
               {messages.map((msg) => {
                 const isUser = msg.role === 'user';
+                const successfulTools = (msg.toolsUsed ?? []).filter((t) => t.status === 'ok');
+                const failedTools = (msg.toolsUsed ?? []).filter((t) => t.status === 'error');
+
                 return (
                   <div
                     key={msg.id}
@@ -282,17 +286,14 @@ export function AnalystPage({ days, dataEnd }: AnalystPageProps) {
                         {msg.content}
                       </div>
                     ) : (
-                      <div className="w-full max-w-[94%] space-y-2">
-                        {msg.toolsUsed && msg.toolsUsed.length > 0 && (
+                      <div className="w-full max-w-[96%] space-y-2">
+                        {/* Show "Tool used" badge strictly after a successful actual tool call */}
+                        {successfulTools.length > 0 && (
                           <div className="flex flex-wrap gap-2">
-                            {msg.toolsUsed.map((tool, idx) => (
+                            {successfulTools.map((tool, idx) => (
                               <span
                                 key={`${tool.name}-${idx}`}
-                                className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium ${
-                                  tool.status === 'ok'
-                                    ? 'border-teal-200 bg-teal-50/90 text-teal-800 dark:border-teal-800/80 dark:bg-teal-500/12 dark:text-teal-300'
-                                    : 'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-800 dark:bg-rose-500/15 dark:text-rose-300'
-                                }`}
+                                className="inline-flex items-center gap-1.5 rounded-md border border-teal-200 bg-teal-50/90 px-2.5 py-1 text-xs font-medium text-teal-800 dark:border-teal-800/80 dark:bg-teal-500/12 dark:text-teal-300"
                               >
                                 <Wrench className="h-3 w-3 shrink-0" aria-hidden="true" />
                                 <span>Tool used:</span>
@@ -302,36 +303,113 @@ export function AnalystPage({ days, dataEnd }: AnalystPageProps) {
                                     ({tool.argsSummary})
                                   </span>
                                 )}
-                                {tool.status === 'error' && <span>· failed</span>}
                               </span>
                             ))}
                           </div>
                         )}
 
-                        <div className="rounded-lg border border-slate-200/90 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/35 px-4 py-3.5 text-sm leading-relaxed text-slate-800 dark:text-slate-200">
+                        {failedTools.length > 0 && (
+                          <div className="flex items-center gap-1.5 text-xs text-amber-700 dark:text-amber-400">
+                            <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                            <span>
+                              Live external tool{' '}
+                              <span className="font-mono">{failedTools.map((t) => t.name).join(', ')}</span>{' '}
+                              could not be completed for this reply.
+                            </span>
+                          </div>
+                        )}
+
+                        <div className="rounded-lg border border-slate-200/90 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/35 px-4 py-4 sm:px-5 text-sm leading-relaxed text-slate-800 dark:text-slate-200">
                           <ReactMarkdown
+                            remarkPlugins={[remarkGfm]}
                             components={{
-                              p: ({ children }) => <p className="mb-2.5 last:mb-0">{children}</p>,
-                              ul: ({ children }) => <ul className="mb-2.5 list-disc space-y-1 pl-5 last:mb-0">{children}</ul>,
-                              ol: ({ children }) => <ol className="mb-2.5 list-decimal space-y-1 pl-5 last:mb-0">{children}</ol>,
-                              li: ({ children }) => <li className="leading-relaxed">{children}</li>,
-                              strong: ({ children }) => <strong className="font-semibold text-slate-900 dark:text-slate-50">{children}</strong>,
-                              code: ({ children }) => (
-                                <code className="rounded bg-slate-200/70 dark:bg-slate-700/70 px-1 py-0.5 font-mono text-xs text-slate-900 dark:text-slate-100">
+                              h1: ({ children }) => (
+                                <h3 className="mb-2 mt-4 border-b border-slate-200/70 dark:border-slate-700/70 pb-1 text-base font-semibold text-slate-900 dark:text-slate-50 first:mt-0">
                                   {children}
-                                </code>
+                                </h3>
                               ),
+                              h2: ({ children }) => (
+                                <h4 className="mb-2 mt-4 text-[15px] font-semibold text-slate-900 dark:text-slate-50 first:mt-0">
+                                  {children}
+                                </h4>
+                              ),
+                              h3: ({ children }) => (
+                                <h5 className="mb-1.5 mt-3 text-sm font-semibold text-slate-900 dark:text-slate-50 first:mt-0">
+                                  {children}
+                                </h5>
+                              ),
+                              h4: ({ children }) => (
+                                <h6 className="mb-1 mt-2.5 text-xs font-semibold text-slate-700 dark:text-slate-300 first:mt-0">
+                                  {children}
+                                </h6>
+                              ),
+                              p: ({ children }) => <p className="mb-2.5 last:mb-0">{children}</p>,
+                              ul: ({ children }) => (
+                                <ul className="mb-2.5 list-disc space-y-1 pl-5 last:mb-0 marker:text-teal-700 dark:marker:text-teal-400">
+                                  {children}
+                                </ul>
+                              ),
+                              ol: ({ children }) => (
+                                <ol className="mb-2.5 list-decimal space-y-1 pl-5 last:mb-0 marker:text-teal-700 dark:marker:text-teal-400">
+                                  {children}
+                                </ol>
+                              ),
+                              li: ({ children }) => <li className="leading-relaxed">{children}</li>,
+                              strong: ({ children }) => (
+                                <strong className="font-semibold text-slate-900 dark:text-slate-50">{children}</strong>
+                              ),
+                              em: ({ children }) => <em className="italic text-slate-700 dark:text-slate-300">{children}</em>,
+                              hr: () => <hr className="my-3.5 border-slate-200 dark:border-slate-700" />,
+                              blockquote: ({ children }) => (
+                                <blockquote className="my-2.5 rounded-md bg-slate-100/80 dark:bg-slate-800/70 px-3.5 py-2 text-xs text-slate-700 dark:text-slate-300">
+                                  {children}
+                                </blockquote>
+                              ),
+                              code: ({ children, className }) => {
+                                const isBlock = Boolean(className?.includes('language-'));
+                                if (isBlock) {
+                                  return (
+                                    <code className="block overflow-x-auto rounded-md bg-slate-900 p-3 font-mono text-xs text-slate-100 dark:bg-slate-950">
+                                      {children}
+                                    </code>
+                                  );
+                                }
+                                return (
+                                  <code className="rounded bg-slate-200/70 dark:bg-slate-700/70 px-1.5 py-0.5 font-mono text-xs text-slate-900 dark:text-slate-100">
+                                    {children}
+                                  </code>
+                                );
+                              },
+                              pre: ({ children }) => <pre className="my-3 overflow-x-auto">{children}</pre>,
                               table: ({ children }) => (
-                                <div className="my-3 overflow-x-auto rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
-                                  <table className="w-full text-left text-xs">{children}</table>
+                                <div className="my-3.5 overflow-x-auto rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                                  <table className="w-full border-collapse text-left text-xs">{children}</table>
                                 </div>
                               ),
                               thead: ({ children }) => (
-                                <thead className="bg-slate-50 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300">{children}</thead>
+                                <thead className="bg-slate-100/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300">
+                                  {children}
+                                </thead>
                               ),
-                              th: ({ children }) => <th className="px-3 py-2 font-semibold whitespace-nowrap">{children}</th>,
-                              td: ({ children }) => (
-                                <td className="border-t border-slate-100 dark:border-slate-800 px-3 py-2 font-mono tabular-nums whitespace-nowrap">
+                              tbody: ({ children }) => (
+                                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">{children}</tbody>
+                              ),
+                              tr: ({ children }) => (
+                                <tr className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">{children}</tr>
+                              ),
+                              th: ({ children, style }) => (
+                                <th
+                                  style={style}
+                                  className="px-3 py-2 font-semibold whitespace-nowrap border-b border-slate-200 dark:border-slate-700"
+                                >
+                                  {children}
+                                </th>
+                              ),
+                              td: ({ children, style }) => (
+                                <td
+                                  style={style}
+                                  className="px-3 py-2 font-mono tabular-nums whitespace-nowrap text-slate-800 dark:text-slate-200"
+                                >
                                   {children}
                                 </td>
                               ),
@@ -345,9 +423,6 @@ export function AnalystPage({ days, dataEnd }: AnalystPageProps) {
                                   {children}
                                 </a>
                               ),
-                              h1: ({ children }) => <h4 className="mb-1.5 mt-3 text-sm font-semibold text-slate-900 dark:text-slate-50 first:mt-0">{children}</h4>,
-                              h2: ({ children }) => <h4 className="mb-1.5 mt-3 text-sm font-semibold text-slate-900 dark:text-slate-50 first:mt-0">{children}</h4>,
-                              h3: ({ children }) => <h4 className="mb-1.5 mt-2.5 text-sm font-semibold text-slate-900 dark:text-slate-50 first:mt-0">{children}</h4>,
                             }}
                           >
                             {msg.content}

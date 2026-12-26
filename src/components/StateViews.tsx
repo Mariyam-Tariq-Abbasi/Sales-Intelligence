@@ -16,13 +16,17 @@ export function ErrorState({
   return (
     <div
       role="alert"
-      className="flex flex-col items-center justify-center rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-6 py-14 text-center"
+      className="flex flex-col items-center justify-center rounded-lg border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 px-6 py-16 text-center"
     >
-      <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-md bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-400">
+      <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-lg border border-rose-200/80 dark:border-rose-900/60 bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-400">
         <AlertCircle className="h-5 w-5" aria-hidden="true" />
       </div>
-      <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">{title}</h2>
-      <p className="mt-2 max-w-md text-sm text-slate-600 dark:text-slate-400">{message}</p>
+      <h2 className="text-base font-semibold tracking-tight text-slate-900 dark:text-slate-100">
+        {title}
+      </h2>
+      <p className="mt-2 max-w-md text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+        {message}
+      </p>
       {onRetry && (
         <button
           type="button"
@@ -51,17 +55,19 @@ export function EmptyState({
   actionLabel = 'Reload',
 }: EmptyStateProps) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-6 py-12 text-center">
-      <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-md bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+    <div className="flex flex-col items-center justify-center rounded-lg border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 px-6 py-14 text-center">
+      <div className="mb-3.5 flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 text-slate-500 dark:bg-slate-800 dark:text-slate-400">
         <Inbox className="h-5 w-5" aria-hidden="true" />
       </div>
       <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">{title}</h3>
-      <p className="mt-1.5 max-w-sm text-sm text-slate-500 dark:text-slate-400">{message}</p>
+      <p className="mt-1.5 max-w-sm text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+        {message}
+      </p>
       {onRetry && (
         <button
           type="button"
           onClick={onRetry}
-          className="mt-5 inline-flex items-center gap-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 transition-colors hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap"
+          className="mt-5 inline-flex items-center gap-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 transition-colors hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 dark:focus-visible:ring-teal-400"
         >
           <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
           <span>{actionLabel}</span>
@@ -77,11 +83,11 @@ export function KpiGridSkeleton() {
       {Array.from({ length: 4 }).map((_, i) => (
         <div
           key={i}
-          className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5"
+          className="rounded-lg border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5"
         >
-          <div className="h-3.5 w-24 animate-pulse rounded bg-slate-200 dark:bg-slate-800" />
-          <div className="mt-3 h-7 w-36 animate-pulse rounded bg-slate-200 dark:bg-slate-800" />
-          <div className="mt-3 h-3 w-28 animate-pulse rounded bg-slate-100 dark:bg-slate-800/60" />
+          <div className="h-3 w-24 animate-pulse rounded bg-slate-200 dark:bg-slate-800" />
+          <div className="mt-3.5 h-7 w-36 animate-pulse rounded bg-slate-200 dark:bg-slate-800" />
+          <div className="mt-3.5 h-2.5 w-28 animate-pulse rounded bg-slate-100 dark:bg-slate-800/60" />
         </div>
       ))}
     </div>
@@ -91,7 +97,7 @@ export function KpiGridSkeleton() {
 export function ChartCardSkeleton({ heightClass = 'h-80' }: { heightClass?: string }) {
   return (
     <div
-      className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5"
+      className="rounded-lg border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6"
       aria-busy="true"
       aria-label="Loading chart"
     >
@@ -105,11 +111,11 @@ export function ChartCardSkeleton({ heightClass = 'h-80' }: { heightClass?: stri
 export function TableSkeleton({ rows = 6 }: { rows?: number }) {
   return (
     <div
-      className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden"
+      className="rounded-lg border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden"
       aria-busy="true"
       aria-label="Loading table"
     >
-      <div className="border-b border-slate-200 dark:border-slate-800 px-5 py-3.5">
+      <div className="border-b border-slate-200/80 dark:border-slate-800 px-5 py-3.5">
         <div className="h-4 w-36 animate-pulse rounded bg-slate-200 dark:bg-slate-800" />
       </div>
       <div className="divide-y divide-slate-100 dark:divide-slate-800/70">

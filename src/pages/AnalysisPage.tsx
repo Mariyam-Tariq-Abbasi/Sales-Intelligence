@@ -250,8 +250,9 @@ function DimensionBarChart({
                 <YAxis
                   type="category"
                   dataKey="name"
-                  width={126}
-                  tick={{ fill: colors.axisText, fontSize: 12 }}
+                  width={102}
+                  tick={{ fill: colors.axisText, fontSize: 11.5 }}
+                  tickFormatter={(v: string) => (v.length > 15 ? `${v.slice(0, 13)}…` : v)}
                   axisLine={false}
                   tickLine={false}
                 />
